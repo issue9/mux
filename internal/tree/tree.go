@@ -83,6 +83,7 @@ func New[T any](
 	tree.node.root = tree
 	tree.node.handlers = map[string]T{
 		http.MethodOptions: tree.optionsBuilder(tree.node),
+		methodNotAllowed:   methodNotAllowedBuilder(tree.node),
 	}
 	if tree.hasTrace {
 		tree.trace = traceBuilder(tree.node)
@@ -300,7 +301,7 @@ func (tree *Tree[T]) URL(buf *strings.Builder, pattern string, ps map[string]str
 		switch s.Type {
 		case syntax.String:
 			buf.WriteString(s.Value)
-		case syntax.Named, syntax.Regexp:
+		case syntax.Named, syntax.Regexp, syntax.Interceptor:
 			param, exists := ps[s.Name]
 			if !exists {
 				return fmt.Errorf("未找到参数 %s 的值", s.Name)

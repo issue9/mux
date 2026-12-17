@@ -174,6 +174,21 @@ func TestHosts_Add_Delete(t *testing.T) {
 	r = rest.Get(a, "https://zzz.example.com/api/path").Request()
 	ps = types.NewRoute()
 	a.False(h.Match(r, ps))
+
+	// 大小写
+
+	h = NewHosts(false, "EXAMPLE.COM")
+	a.NotNil(h)
+
+	r = rest.Get(a, "https://example.com/api/path").Request()
+	ps = types.NewRoute()
+	a.True(h.Match(r, ps))
+
+	// 以大写形式删除，应当生效
+	h.Delete("EXAMPLE.COM")
+	r = rest.Get(a, "https://example.com/api/path").Request()
+	ps = types.NewRoute()
+	a.False(h.Match(r, ps))
 }
 
 func TestHeaderVersion_Match(t *testing.T) {

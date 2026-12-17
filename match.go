@@ -160,14 +160,14 @@ func (hs *Hosts) Add(domain ...string) {
 	}
 }
 
-func (hs *Hosts) Delete(domain string) { hs.tree.Remove(domain) }
+func (hs *Hosts) Delete(domain string) { hs.tree.Remove(strings.ToLower(domain)) }
 
 func (hs *Hosts) emptyHandlerFunc() {}
 
 // NewPathVersion 声明匹配路径中版本号的 [Matcher] 实例
 //
 // param 将版本号作为参数保存到上下文中是的名称，如果不需要保存参数，可以设置为空值；
-// version 版本的值，可以为空，表示匹配任意值；
+// version 版本的值，可以为空，表示匹配任意值，不要修改该值；
 //
 // NOTE: 会修改 [http.Request.URL.Path] 的值，去掉匹配的版本号路径部分，比如：
 //

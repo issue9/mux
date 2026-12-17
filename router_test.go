@@ -534,4 +534,16 @@ func TestPrefix_URL(t *testing.T) {
 
 	url, err = p.URL(false, "/{action}/{id:\\d+}", map[string]string{"id": "1", "action": "blog"})
 	a.NotError(err).Equal(url, "https://example.com/api/blog/1")
+
+	// strict 模式下，拦截器类型的参数节点也应参与 URL 生成与参数校验。
+
+	r := newRouter(a, "def", WithDigitInterceptor("digit"))
+	r.Get("/api/{id:digit}", rest.BuildHandler(a, 201, "", nil))
+
+	url, err = r.URL(true, "/api/{id:digit}", map[string]string{"id": "123"})
+	a.NotError(err).Equal(url, "/api/123")
+
+	// 参数不符合拦截器规则，应当报错
+	url, err = r.URL(true, "/api/{id:digit}", map[string]string{"id": "abc"})
+	a.Error(err).Equal(url, "")
 }
