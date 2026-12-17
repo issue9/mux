@@ -10,9 +10,8 @@ import (
 	"iter"
 	"net/http"
 	"slices"
+	"strings"
 	"sync"
-
-	"github.com/issue9/errwrap"
 
 	"github.com/issue9/mux/v10/internal/syntax"
 	"github.com/issue9/mux/v10/types"
@@ -277,7 +276,7 @@ func (tree *Tree[T]) find(pattern string) (*node[T], int) { return tree.node.fin
 // URL 将 ps 填入 pattern 生成 URL
 //
 // NOTE: 会检测 pattern 是否存在于 tree 中。
-func (tree *Tree[T]) URL(buf *errwrap.StringBuilder, pattern string, ps map[string]string) error {
+func (tree *Tree[T]) URL(buf *strings.Builder, pattern string, ps map[string]string) error {
 	n, size := tree.find(pattern)
 	if n == nil {
 		return fmt.Errorf("%s 并不是一条有效的注册路由项", pattern)
@@ -292,7 +291,7 @@ func (tree *Tree[T]) URL(buf *errwrap.StringBuilder, pattern string, ps map[stri
 		s := node.segment
 		switch s.Type {
 		case syntax.String:
-			buf.WString(s.Value)
+			buf.WriteString(s.Value)
 		case syntax.Named, syntax.Regexp:
 			param, exists := ps[s.Name]
 			if !exists {
@@ -302,7 +301,8 @@ func (tree *Tree[T]) URL(buf *errwrap.StringBuilder, pattern string, ps map[stri
 				return fmt.Errorf("参数 %s 格式不匹配", s.Name)
 			}
 
-			buf.WString(param).WString(s.Suffix)
+			buf.WriteString(param)
+			buf.WriteString(s.Suffix)
 		}
 	}
 

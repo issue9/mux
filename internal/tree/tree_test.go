@@ -14,7 +14,6 @@ import (
 
 	"github.com/issue9/assert/v6"
 	"github.com/issue9/assert/v6/rest"
-	"github.com/issue9/errwrap"
 
 	"github.com/issue9/mux/v10/header"
 	"github.com/issue9/mux/v10/internal/syntax"
@@ -109,7 +108,7 @@ func (t *tester) paramsTrue(method, path string, code int, params map[string]str
 func (t *tester) urlTrue(pattern string, params map[string]string, url string) {
 	t.a.TB().Helper()
 
-	buf := errwrap.StringBuilder{}
+	buf := strings.Builder{}
 	err := t.tree.URL(&buf, pattern, params)
 	t.a.NotError(err)
 	t.a.Equal(buf.String(), url)
@@ -118,7 +117,7 @@ func (t *tester) urlTrue(pattern string, params map[string]string, url string) {
 func (t *tester) urlFalse(pattern string, params map[string]string, msg string) {
 	t.a.TB().Helper()
 
-	buf := errwrap.StringBuilder{}
+	buf := strings.Builder{}
 	err := t.tree.URL(&buf, pattern, params)
 	t.a.ErrorString(err, msg)
 }

@@ -9,8 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-
-	"github.com/issue9/errwrap"
 )
 
 // Type 路由项节点的类型
@@ -65,7 +63,7 @@ func (t Type) String() string {
 //
 // 如果存在于 pattern，不存在于 ps，将出错；
 // 如果存在于 ps，不存在于 pattern 则是可以的。
-func (i *Interceptors) URL(buf *errwrap.StringBuilder, pattern string, ps map[string]string) error {
+func (i *Interceptors) URL(buf *strings.Builder, pattern string, ps map[string]string) error {
 	if pattern == "" {
 		return nil
 	}
@@ -77,7 +75,7 @@ func (i *Interceptors) URL(buf *errwrap.StringBuilder, pattern string, ps map[st
 
 	for _, seg := range segments {
 		if seg.Type == String {
-			buf.WString(seg.Value)
+			buf.WriteString(seg.Value)
 			continue
 		}
 
@@ -85,7 +83,8 @@ func (i *Interceptors) URL(buf *errwrap.StringBuilder, pattern string, ps map[st
 		if !found {
 			return fmt.Errorf("未找到参数 %s 的值", seg.Name)
 		}
-		buf.WString(val).WString(seg.Suffix)
+		buf.WriteString(val)
+		buf.WriteString(seg.Suffix)
 	}
 
 	return nil

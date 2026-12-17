@@ -5,10 +5,10 @@
 package syntax
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/issue9/assert/v6"
-	"github.com/issue9/errwrap"
 )
 
 func TestType_String(t *testing.T) {
@@ -226,7 +226,7 @@ func TestTree_URL(t *testing.T) {
 	}
 
 	for _, item := range data {
-		buf := errwrap.StringBuilder{}
+		buf := strings.Builder{}
 		err := i.URL(&buf, item.pattern, item.ps)
 		if item.err {
 			a.Error(err, "解析 %s 未出现预期的错误", item.pattern).

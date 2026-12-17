@@ -8,8 +8,7 @@ package mux
 import (
 	"iter"
 	"net/http"
-
-	"github.com/issue9/errwrap"
+	"strings"
 
 	"github.com/issue9/mux/v10/internal/syntax"
 	"github.com/issue9/mux/v10/internal/trace"
@@ -40,12 +39,12 @@ func URL(pattern string, params map[string]string) (string, error) {
 		return pattern, nil
 	}
 
-	buf := errwrap.StringBuilder{}
+	buf := strings.Builder{}
 	buf.Grow(len(pattern))
 	if err := emptyInterceptors.URL(&buf, pattern, params); err != nil {
 		return "", err
 	}
-	return buf.String(), buf.Err
+	return buf.String(), nil
 }
 
 // Methods 遍历支持当前库支持的方法

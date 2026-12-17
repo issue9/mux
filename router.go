@@ -10,8 +10,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/issue9/errwrap"
-
 	"github.com/issue9/mux/v10/internal/cors"
 	"github.com/issue9/mux/v10/internal/tree"
 	"github.com/issue9/mux/v10/types"
@@ -172,17 +170,17 @@ func (r *Router[T]) Any(pattern string, h T, m ...types.Middleware[T]) *Router[T
 // pattern 为路由项的定义内容；
 // params 为路由项中的参数，键名为参数名，键值为参数值。
 func (r *Router[T]) URL(strict bool, pattern string, params map[string]string) (string, error) {
-	buf := errwrap.StringBuilder{}
+	buf := strings.Builder{}
 	buf.Grow(len(r.urlDomain) + len(pattern))
 
 	if r.urlDomain != "" {
-		buf.WString(r.urlDomain)
+		buf.WriteString(r.urlDomain)
 	}
 
 	switch {
 	case len(pattern) == 0: // 无需要处理
 	case len(params) == 0:
-		buf.WString(pattern)
+		buf.WriteString(pattern)
 	case strict:
 		if err := r.tree.URL(&buf, pattern, params); err != nil {
 			return "", err
@@ -193,7 +191,7 @@ func (r *Router[T]) URL(strict bool, pattern string, params map[string]string) (
 		}
 	}
 
-	return buf.String(), buf.Err
+	return buf.String(), nil
 }
 
 func (r *Router[T]) ServeHTTP(w http.ResponseWriter, req *http.Request) {
