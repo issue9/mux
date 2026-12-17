@@ -5,6 +5,7 @@
 package tree
 
 import (
+	"net/http"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -238,8 +239,7 @@ LOOP:
 
 // 从 nodes 中删除一个 pattern 字段为指定值的元素，
 //
-// NOTE: 实际应该中，理论上不会出现多个相同的元素，
-// 所以此处不作多余的判断。
+// NOTE: 实际应该中，理论上不会出现多个相同的元素，所以此处不作多余的判断。
 func removeNodes[T any](nodes []*node[T], pattern string) []*node[T] {
 	for index, n := range nodes {
 		if n.segment.Value == pattern {
@@ -283,6 +283,24 @@ func splitNode[T any](n *node[T], pos int) (*node[T], error) {
 	p.sort()
 
 	return ret, nil
+}
+
+// rebuildMethodCount 将当前节点及其所有子节点上的请求方法数量累加到 dst 中
+//
+// 只统计用户显式添加的方法，OPTIONS/HEAD/TRACE 和 405 的空键不计入，
+// 这与 [node.addMethods] 调用 buildMethods 时的口径保持一致。
+func (n *node[T]) rebuildMethodCount(dst map[string]int) {
+	for m := range n.handlers {
+		switch m {
+		case http.MethodOptions, http.MethodHead, http.MethodTrace, methodNotAllowed:
+			continue
+		}
+		dst[m]++
+	}
+
+	for _, v := range n.children {
+		v.rebuildMethodCount(dst)
+	}
 }
 
 // 将所有的路由地址列表写入 routes

@@ -38,8 +38,8 @@ import (
 //	             |
 //	             +---- emails
 type Tree[T any] struct {
-	methods map[string]int // 保存着每个请求方法在所有子节点上的数量。
-	node    *node[T]       // 空节点，正好用于处理 OPTIONS * 请求。
+	methodCount map[string]int // 保存着每个请求方法在所有子节点上的数量。
+	node        *node[T]       // 空节点，正好用于处理 OPTIONS * 请求。
 
 	// 由 New 负责初始化的内容
 
@@ -70,8 +70,8 @@ func New[T any](
 	hasTrace := traceBuilder != nil
 
 	tree := &Tree[T]{
-		methods: make(map[string]int, len(Methods)),
-		node:    &node[T]{segment: s},
+		methodCount: make(map[string]int, len(Methods)),
+		node:        &node[T]{segment: s},
 
 		interceptors:            i,
 		name:                    name,
@@ -154,12 +154,17 @@ func (tree *Tree[T]) Clean(prefix string) {
 	}
 
 	tree.node.clean(prefix)
+	tree.rebuildMethodCount()
 }
 
 // Remove 移除路由项
 //
 // methods 可以为空，表示删除所有内容。单独删除 OPTIONS，将不会发生任何事情。
 func (tree *Tree[T]) Remove(pattern string, methods ...string) {
+	if len(methods) == 0 {
+		methods = AnyMethods // methods 在后续中只会使用不会更改，所以安全
+	}
+
 	if tree.locker != nil {
 		tree.locker.Lock()
 		defer tree.locker.Unlock()
@@ -170,27 +175,27 @@ func (tree *Tree[T]) Remove(pattern string, methods ...string) {
 		return
 	}
 
-	if len(methods) == 0 {
-		child.handlers = nil
-	} else {
-		for _, m := range methods {
-			switch m {
-			case http.MethodOptions: // OPTIONS 不作任何操作
-			case http.MethodGet:
-				delete(child.handlers, http.MethodHead)
-				fallthrough
-			default:
-				delete(child.handlers, m)
+	realMethod := make([]string, 0, len(methods)) // 真实存在于节点上的方法
+	for _, m := range methods {
+		switch m {
+		case http.MethodOptions: // OPTIONS 不作任何操作
+		case http.MethodGet:
+			delete(child.handlers, http.MethodHead)
+			fallthrough
+		default:
+			if _, found := child.handlers[m]; found {
+				realMethod = append(realMethod, m)
 			}
+			delete(child.handlers, m)
 		}
+	}
 
-		if child.size() == 2 { // 只有一个 OPTIONS 和 method not allowed 了
-			_, e1 := child.handlers[http.MethodOptions]
-			_, e2 := child.handlers[methodNotAllowed]
-			if e1 && e2 {
-				delete(child.handlers, http.MethodOptions)
-				delete(child.handlers, methodNotAllowed)
-			}
+	if child.size() == 2 { // 只有一个 OPTIONS 和 method not allowed 了
+		_, e1 := child.handlers[http.MethodOptions]
+		_, e2 := child.handlers[methodNotAllowed]
+		if e1 && e2 {
+			delete(child.handlers, http.MethodOptions)
+			delete(child.handlers, methodNotAllowed)
 		}
 	}
 
@@ -202,7 +207,7 @@ func (tree *Tree[T]) Remove(pattern string, methods ...string) {
 		child = child.parent
 	}
 
-	tree.buildMethods(-1, methods...)
+	tree.buildMethods(-1, realMethod...)
 }
 
 // 获取指定的节点，若节点不存在，则在该位置生成一个新节点。

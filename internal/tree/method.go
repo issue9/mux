@@ -144,7 +144,7 @@ func (n *node[T]) addMethods(h T, pattern string, ms []types.Middleware[T], meth
 // num 表示为该请求方法加上的计数
 func (tree *Tree[T]) buildMethods(num int, methods ...string) {
 	for _, m := range methods {
-		tree.methods[m] += num
+		tree.methodCount[m] += num
 	}
 
 	// 即使所有接口都没了，也有 OPTIONS * 存在，所以始终有 OPTIONS 和可能的 TRACE 存在。
@@ -153,9 +153,11 @@ func (tree *Tree[T]) buildMethods(num int, methods ...string) {
 		optionsIndex += methodIndexes[http.MethodTrace]
 	}
 
-	for m, num := range tree.methods {
+	for m, num := range tree.methodCount {
 		if num > 0 {
 			optionsIndex += methodIndexes[m]
+		} else if num <= 0 {
+			delete(tree.methodCount, m)
 		}
 	}
 
@@ -165,4 +167,14 @@ func (tree *Tree[T]) buildMethods(num int, methods ...string) {
 	opt := optionsIndexes[optionsIndex]
 	optionsIndexesMux.RUnlock()
 	tree.node.options.Store(opt)
+}
+
+// rebuildMethodCount 重新统计整棵树上各个请求方法的数量
+//
+// Add/Remove 是增量维护 tree.methods 的，而 Clean 会直接摘除整棵子树，
+// 无法得知被删节点上具体有哪些方法，所以只能全树重算。
+func (tree *Tree[T]) rebuildMethodCount() {
+	tree.methodCount = make(map[string]int, len(Methods))
+	tree.node.rebuildMethodCount(tree.methodCount)
+	tree.buildMethods(0)
 }
