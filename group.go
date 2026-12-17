@@ -16,6 +16,9 @@ import (
 
 type (
 	// Group 管理一组 [Router]
+	//
+	// 此对象上的所有方法都不是并发安全的。[WithLock] 对此对象也没有效果，
+	// 仅影响由 [Group.Add] 添加的 [Router] 对象。
 	Group[T any] struct {
 		routers []*Router[T]
 		ms      []types.Middleware[T]
@@ -70,7 +73,6 @@ func (g *Group[T]) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	for _, router := range g.routers {
 		if ok := router.matcher.Match(r, route); ok {
-			route.Reset()
 			router.serveContext(w, r, route)
 			return
 		}

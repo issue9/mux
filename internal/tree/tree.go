@@ -225,14 +225,15 @@ func (tree *Tree[T]) getNode(pattern string) (*node[T], error) {
 func (tree *Tree[T]) Handler(route *types.Route, method string) (n types.Node, handler T, found bool) {
 	route.SetRouterName(tree.Name())
 
-	if tree.hasTrace && method == http.MethodTrace {
-		return tree.node, tree.trace, true
-	}
-
 	// 节点的匹配与 node.handlers 的读取必须在同一把读锁之内完成，否则注册阶段对 node.handlers 的修改，会与此处的读取产生数据竞争。
 	if tree.locker != nil {
 		tree.locker.RLock()
 		defer tree.locker.RUnlock()
+	}
+
+	// tree.trace 也是需要锁的
+	if tree.hasTrace && method == http.MethodTrace {
+		return tree.node, tree.trace, true
 	}
 
 	var node *node[T]
@@ -251,13 +252,10 @@ func (tree *Tree[T]) Handler(route *types.Route, method string) (n types.Node, h
 }
 
 // Routes 获取当前的所有路由项以及对应的请求方法
+//
+// NOTE: 此方法不是并发安全的
 func (tree *Tree[T]) Routes() iter.Seq2[string, []string] {
 	return func(yield func(string, []string) bool) {
-		if tree.locker != nil {
-			tree.locker.RLock()
-			defer tree.locker.RUnlock()
-		}
-
 		ms := []string{http.MethodOptions}
 		if tree.hasTrace {
 			ms = append(ms, http.MethodTrace)
@@ -320,6 +318,8 @@ func (tree *Tree[T]) URL(buf *strings.Builder, pattern string, ps map[string]str
 }
 
 // ApplyMiddleware 为已有的路由项添加中间件
+//
+// NOTE: 此方法不是并发安全的
 func (tree *Tree[T]) ApplyMiddleware(ms ...types.Middleware[T]) {
 	tree.notFound = ApplyMiddleware(tree.notFound, "", "", tree.Name(), ms...)
 	if tree.hasTrace {

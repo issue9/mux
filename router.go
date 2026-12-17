@@ -101,6 +101,8 @@ func (r *Router[T]) Clean() { r.tree.Clean("") }
 // Routes 返回当前路由组的路由项
 //
 // 键名为请求地址，键值为对应的请求方法。
+//
+// NOTE: 此方法不是并发安全的
 func (r *Router[T]) Routes() iter.Seq2[string, []string] { return r.tree.Routes() }
 
 // Remove 移除指定的路由项
@@ -118,6 +120,8 @@ func (r *Router[T]) Remove(pattern string, methods ...string) { r.tree.Remove(pa
 //   - [Router.Use]；
 //
 // NOTE: 对于 404 路由项的只有通过 [Router.Use] 应用的中间件有效。
+//
+// NOTE: 此方法不是并发安全的
 func (r *Router[T]) Use(m ...types.Middleware[T]) {
 	r.ms = append(r.ms, m...)
 	r.tree.ApplyMiddleware(m...)
@@ -179,12 +183,12 @@ func (r *Router[T]) URL(strict bool, pattern string, params map[string]string) (
 
 	switch {
 	case len(pattern) == 0: // 无需要处理
-	case len(params) == 0:
-		buf.WriteString(pattern)
 	case strict:
 		if err := r.tree.URL(&buf, pattern, params); err != nil {
 			return "", err
 		}
+	case len(params) == 0: // 先判断 strict
+		buf.WriteString(pattern)
 	default:
 		if err := emptyInterceptors.URL(&buf, pattern, params); err != nil {
 			return "", err
