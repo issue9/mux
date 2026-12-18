@@ -232,15 +232,23 @@ func (tree *Tree[T]) Handler(route *types.Route, method string) (n types.Node, h
 		defer tree.locker.RUnlock()
 	}
 
-	// tree.trace 也是需要锁的
+	// tree.trace 也是需要锁的，放在 locker 之内
 	if tree.hasTrace && method == http.MethodTrace {
 		return tree.node, tree.trace, true
 	}
 
 	var node *node[T]
-	if route.Path == "*" || route.Path == "" {
+	switch route.Path {
+	case "*":
+		// * 表示服务器整体，只有 OPTIONS（及上方的 TRACE）对其有意义，
+		// 其余方法既没有对应的 handler，也不应返回 405，而是视为未找到。
+		if method != http.MethodOptions {
+			return nil, tree.notFound, false
+		}
 		node = tree.node
-	} else {
+	case "":
+		node = tree.node
+	default:
 		if node, found = tree.node.matchChildren(route); !found || node.size() == 0 {
 			return nil, tree.notFound, false
 		}

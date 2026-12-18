@@ -218,11 +218,13 @@ func (r *Router[T]) serveContext(w http.ResponseWriter, req *http.Request, route
 	}
 
 	route.Path = req.URL.Path
-	if r.cleanPath {
-		route.Path = cleanPath(req.URL.Path)
-	}
-	if r.caseInsensitive {
-		route.Path = strings.ToLower(route.Path)
+	if route.Path != "*" { // * 是 OPTIONS * 的特殊路径，不做规范化，否则会被 cleanPath 变成 /* 而不再命中根节点。
+		if r.cleanPath {
+			route.Path = cleanPath(req.URL.Path)
+		}
+		if r.caseInsensitive {
+			route.Path = strings.ToLower(route.Path)
+		}
 	}
 
 	node, h, ok := r.tree.Handler(route, req.Method)

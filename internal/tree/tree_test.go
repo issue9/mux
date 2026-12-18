@@ -746,4 +746,16 @@ func TestTree_Handler(t *testing.T) {
 	route.Path = "/path1"
 	n, h, exists = tree.Handler(route, http.MethodHead)
 	a.True(exists).NotNil(h).NotNil(n)
+
+	// GET * 不应该 panic，* 只对 OPTIONS 有意义，其它方法应当返回 404。
+
+	route = types.NewRoute()
+	route.Path = "*"
+	n, h, exists = tree.Handler(route, http.MethodGet)
+	a.False(exists).Nil(n).Equal(h, tree.notFound)
+
+	route = types.NewRoute()
+	route.Path = "*"
+	n, h, exists = tree.Handler(route, http.MethodOptions)
+	a.True(exists).NotNil(n).NotNil(h)
 }

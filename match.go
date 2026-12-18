@@ -56,10 +56,15 @@ func anyRouter(*http.Request, *types.Route) bool { return true }
 // AndMatcher 按顺序符合每一个要求
 //
 // 前一个对象返回的实例将作为下一个对象的输入参数。
+//
+// NOTE: 若其中一个 matcher 返回 false，会还原各 matcher 对 request 的修改，
+// 避免半途失败的组合污染后续的匹配流程。
 func AndMatcher(m ...Matcher) Matcher {
 	return MatcherFunc(func(r *http.Request, route *types.Route) bool {
+		oldReq := r.Clone(r.Context())
 		for _, mm := range m {
 			if !mm.Match(r, route) {
+				*r = *oldReq
 				return false
 			}
 		}
@@ -177,6 +182,8 @@ func (hs *Hosts) emptyHandlerFunc() {}
 //
 //	/path.html
 func NewPathVersion(param string, version ...string) Matcher {
+	// 不能在入参切片上原地规范化，否则会修改调用方持有的数据。
+	versions := make([]string, len(version))
 	for i, v := range version {
 		if v == "" {
 			panic("参数 v 不能为空值")
@@ -188,10 +195,10 @@ func NewPathVersion(param string, version ...string) Matcher {
 		if v[len(v)-1] != '/' {
 			v += "/"
 		}
-		version[i] = v
+		versions[i] = v
 	}
 
-	return &pathVersion{paramName: param, versions: version}
+	return &pathVersion{paramName: param, versions: versions}
 }
 
 // NewHeaderVersion 声明匹配报头 Accept 中版本号的 [Matcher] 实现

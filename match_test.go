@@ -5,6 +5,7 @@
 package mux
 
 import (
+	"net/http"
 	"testing"
 
 	"github.com/issue9/assert/v6"
@@ -38,6 +39,17 @@ func TestAndMatcherFunc(t *testing.T) {
 	ps = types.NewRoute()
 	ok = m.Match(r, ps)
 	a.False(ok)
+
+	// AndMatcher 中的某个 matcher 返回 false 之后，不应遗留对 request 的修改。
+
+	m = AndMatcher(
+		NewPathVersion("p1", "v1"),
+		MatcherFunc(func(r *http.Request, p *types.Route) bool { return false }),
+	)
+
+	r = rest.Get(a, "/v1/path").Request()
+	ps = types.NewRoute()
+	a.False(m.Match(r, ps)).Equal(r.URL.Path, "/v1/path")
 }
 
 func TestOrMatcherFunc(t *testing.T) {
@@ -335,4 +347,10 @@ func TestPathVersion_Match(t *testing.T) {
 	ps = types.NewRoute()
 	ok = h.Match(r, ps)
 	a.False(ok)
+
+	// 入参不会被修改
+
+	versions := []string{"v1", "v2"}
+	_ = NewPathVersion("version", versions...)
+	a.Equal(versions, []string{"v1", "v2"})
 }

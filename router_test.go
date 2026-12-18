@@ -45,7 +45,7 @@ func newRouter(a *assert.Assertion, name string, o ...Option) *Router[http.Handl
 // 由 http.Server 处理的路由，主要是测试 http.MethodHead 方法是否正确。
 func TestRouterByHTTPServer(t *testing.T) {
 	a := assert.New(t, false)
-	r := newRouter(a, "def", WithLock(true))
+	r := newRouter(a, "def", WithLock(true), WithCleanPath(true))
 
 	r.Get("/", rest.BuildHandler(a, 201, "201", nil))
 	r.Get("/200", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -60,6 +60,11 @@ func TestRouterByHTTPServer(t *testing.T) {
 	s.NewRequest(http.MethodHead, "/").Do().Status(201).BodyEmpty()
 	s.Get("/abc").Do().Status(http.StatusNotFound)
 	s.NewRequest(http.MethodHead, "/200").Do().Status(200).BodyEmpty() // 不调用 WriteHeader
+
+	// 开启 cleanPath 之后，OPTIONS * 依然应该命中根节点。
+
+	rest.NewRequest(a, http.MethodOptions, "*").Handler(r).Do().
+		Status(http.StatusOK).Header(header.Allow, "GET, OPTIONS")
 }
 
 func TestCaseInsensitive(t *testing.T) {
