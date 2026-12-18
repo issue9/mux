@@ -6,6 +6,7 @@ package types
 
 import (
 	"iter"
+	"maps"
 	"strconv"
 	"sync"
 )
@@ -25,6 +26,29 @@ func NewRoute() *Route {
 	route := routePool.Get().(*Route)
 	route.Reset()
 	return route
+}
+
+// Clone 取得当前对象的复本
+//
+// 底层的 Node 依然指定同一个值。
+func (route *Route) Clone() *Route {
+	r := routePool.Get().(*Route)
+	r.Path = route.Path
+	r.params = maps.Clone(route.params)
+	r.name = route.name
+	r.node = route.node
+	r.isFree = false
+	return r
+}
+
+// Restore 使用 r 替换 route
+//
+// NOTE: 并不是完全的复制，部分底层是共用的。调用此方法之后，不应该再使用 r。
+func (route *Route) Restore(r *Route) {
+	route.Path = r.Path
+	route.params = r.params
+	route.name = r.name
+	route.node = r.node
 }
 
 func (route *Route) Reset() {

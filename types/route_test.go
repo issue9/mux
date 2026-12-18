@@ -10,7 +10,13 @@ import (
 	"github.com/issue9/assert/v6"
 )
 
-func TestNewContext(t *testing.T) {
+type routeTestNode struct{}
+
+func (*routeTestNode) Pattern() string     { return "/users/:id" }
+func (*routeTestNode) Methods() []string   { return nil }
+func (*routeTestNode) AllowHeader() string { return "" }
+
+func TestNewRoute(t *testing.T) {
 	a := assert.New(t, false)
 
 	var p *Route
@@ -27,7 +33,46 @@ func TestNewContext(t *testing.T) {
 	a.Equal(p.Path, "/def")
 }
 
-func TestContext_String(t *testing.T) {
+func TestRoute_Clone(t *testing.T) {
+	a := assert.New(t, false)
+
+	node := &routeTestNode{}
+	route := NewRoute()
+	route.Path = "/users/1"
+	route.SetRouterName("users")
+	route.SetNode(node)
+	route.Set("id", "1")
+	route.Set("lang", "zh")
+
+	clone := route.Clone()
+	a.True(route != clone).
+		Equal(clone.Path, route.Path).
+		Equal(clone.RouterName(), route.RouterName()).
+		Equal(clone.Node(), node).
+		Equal(clone.params, map[string]string{"id": "1", "lang": "zh"})
+
+	clone.Set("id", "2")
+	clone.Set("extra", "clone")
+	a.Equal(route.params, map[string]string{"id": "1", "lang": "zh"}).
+		Equal(clone.params, map[string]string{"id": "2", "lang": "zh", "extra": "clone"})
+
+	restored := NewRoute()
+	restored.Path = "/old"
+	restored.SetRouterName("old")
+	restored.SetNode(nil)
+	restored.Set("old", "value")
+	restored.Restore(clone)
+
+	a.Equal(restored.Path, clone.Path).
+		Equal(restored.RouterName(), clone.RouterName()).
+		Equal(restored.Node(), node).
+		Equal(restored.params, map[string]string{"id": "2", "lang": "zh", "extra": "clone"})
+
+	restored.Set("restored", "shared")
+	a.Equal(clone.params["restored"], "shared")
+}
+
+func TestRoute_String(t *testing.T) {
 	a := assert.New(t, false)
 
 	route := NewRoute()
@@ -45,7 +90,7 @@ func TestContext_String(t *testing.T) {
 	a.Equal(route.MustString("k5", "-10"), "-10")
 }
 
-func TestContext_Int(t *testing.T) {
+func TestRoute_Int(t *testing.T) {
 	a := assert.New(t, false)
 
 	route := NewRoute()
@@ -67,7 +112,7 @@ func TestContext_Int(t *testing.T) {
 	a.Equal(route.MustInt("k5", -10), -10)
 }
 
-func TestContext_Uint(t *testing.T) {
+func TestRoute_Uint(t *testing.T) {
 	a := assert.New(t, false)
 
 	route := NewRoute()
@@ -95,7 +140,7 @@ func TestContext_Uint(t *testing.T) {
 	a.Equal(route.MustUint("k5", 10), 10)
 }
 
-func TestContext_Bool(t *testing.T) {
+func TestRoute_Bool(t *testing.T) {
 	a := assert.New(t, false)
 
 	route := NewRoute()
@@ -122,7 +167,7 @@ func TestContext_Bool(t *testing.T) {
 	a.True(route.MustBool("k5", true))
 }
 
-func TestContext_Float(t *testing.T) {
+func TestRoute_Float(t *testing.T) {
 	a := assert.New(t, false)
 
 	route := NewRoute()
@@ -149,7 +194,7 @@ func TestContext_Float(t *testing.T) {
 	a.Equal(route.MustFloat("k5", -10.0), -10.0)
 }
 
-func TestContext_Set(t *testing.T) {
+func TestRoute_Set(t *testing.T) {
 	a := assert.New(t, false)
 
 	route := NewRoute()
@@ -165,7 +210,7 @@ func TestContext_Set(t *testing.T) {
 		Equal(route.Count(), 2)
 }
 
-func TestContext_Get(t *testing.T) {
+func TestRoute_Get(t *testing.T) {
 	a := assert.New(t, false)
 
 	route := NewRoute()
@@ -178,7 +223,7 @@ func TestContext_Get(t *testing.T) {
 
 }
 
-func TestContext_Delete(t *testing.T) {
+func TestRoute_Delete(t *testing.T) {
 	a := assert.New(t, false)
 
 	route := NewRoute()
@@ -198,7 +243,7 @@ func TestContext_Delete(t *testing.T) {
 	a.Equal(1, route.Count())
 }
 
-func TestContext_IterSeq(t *testing.T) {
+func TestRoute_Params(t *testing.T) {
 	a := assert.New(t, false)
 	var size int
 

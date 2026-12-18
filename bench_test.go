@@ -28,6 +28,8 @@ func BenchmarkHosts_Match(b *testing.B) {
 
 func BenchmarkHeaderVersionWithoutKey_Match(b *testing.B) {
 	a := assert.New(b, false)
+	b.ReportAllocs()
+
 	h := NewHeaderVersion("", "version", nil, "3.0", "4.0", "1.0", "2.0")
 	r := rest.Get(a, "https://caixw.io/test").
 		Header(header.Accept, "application/json; version=1.0").
@@ -41,6 +43,8 @@ func BenchmarkHeaderVersionWithoutKey_Match(b *testing.B) {
 
 func BenchmarkHeaderVersionWithKey_Match(b *testing.B) {
 	a := assert.New(b, false)
+	b.ReportAllocs()
+
 	h := NewHeaderVersion("version", "", nil, "3.0", "4.0", "1.0", "2.0")
 	r := rest.Get(a, "https://caixw.io/test").
 		Header(header.Accept, "application/json; version=1.0").
@@ -54,8 +58,9 @@ func BenchmarkHeaderVersionWithKey_Match(b *testing.B) {
 
 func BenchmarkPathVersionWithoutKey_Match(b *testing.B) {
 	a := assert.New(b, false)
-	h := NewPathVersion("", "v4", "v3", "v1/", "/v2")
+	b.ReportAllocs()
 
+	h := NewPathVersion("", "v4", "v3", "v1/", "/v2")
 	ps := types.NewRoute()
 	for b.Loop() {
 		r := rest.Get(a, "https://caixw.io/v1/test").Request()
@@ -65,8 +70,9 @@ func BenchmarkPathVersionWithoutKey_Match(b *testing.B) {
 
 func BenchmarkPathVersionWithKey_Match(b *testing.B) {
 	a := assert.New(b, false)
-	h := NewPathVersion("version", "v4", "v3", "v1/", "/v2")
+	b.ReportAllocs()
 
+	h := NewPathVersion("version", "v4", "v3", "v1/", "/v2")
 	ps := types.NewRoute()
 	for b.Loop() {
 		r := rest.Get(a, "https://caixw.io/v1/test").Request()

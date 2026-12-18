@@ -200,8 +200,8 @@ func (r *Router[T]) URL(strict bool, pattern string, params map[string]string) (
 
 func (r *Router[T]) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	route := types.NewRoute()
+	defer route.Destroy()
 	r.serveContext(w, req, route)
-	route.Destroy()
 }
 
 func (r *Router[T]) serveContext(w http.ResponseWriter, req *http.Request, route *types.Route) {

@@ -62,9 +62,11 @@ func anyRouter(*http.Request, *types.Route) bool { return true }
 func AndMatcher(m ...Matcher) Matcher {
 	return MatcherFunc(func(r *http.Request, route *types.Route) bool {
 		oldReq := r.Clone(r.Context())
+		oldRot := route.Clone()
 		for _, mm := range m {
 			if !mm.Match(r, route) {
 				*r = *oldReq
+				route.Restore(oldRot)
 				return false
 			}
 		}
@@ -75,11 +77,13 @@ func AndMatcher(m ...Matcher) Matcher {
 // OrMatcher 仅需符合一个要求
 func OrMatcher(m ...Matcher) Matcher {
 	return MatcherFunc(func(r *http.Request, route *types.Route) bool {
+		old := route.Clone()
 		for _, mm := range m {
 			if ok := mm.Match(r, route); ok {
 				return true
 			}
 		}
+		route.Restore(old) // 恢复 Route
 		return false
 	})
 }
@@ -126,8 +130,12 @@ func (hs *Hosts) Match(r *http.Request, route *types.Route) bool {
 		h = h[1 : len(h)-1]
 	}
 
+	old := route.Path
 	route.Path = strings.ToLower(h)
 	_, _, exists := hs.tree.Handler(route, http.MethodGet)
+	if !exists {
+		route.Path = old
+	}
 	return exists
 }
 

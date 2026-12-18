@@ -30,14 +30,14 @@ func TestAndMatcherFunc(t *testing.T) {
 
 	m := AndMatcherFunc(p1.Match, p2.Match)
 	r := rest.Get(a, "/v1/v2/path").Request()
-	ps := types.NewRoute()
-	ok := m.Match(r, ps)
+	rs := types.NewRoute()
+	ok := m.Match(r, rs)
 	a.True(ok).Equal(r.URL.Path, "/path")
 
 	m = AndMatcherFunc(p1.Match, p2.Match)
 	r = rest.Get(a, "/v2/v1/path").Request()
-	ps = types.NewRoute()
-	ok = m.Match(r, ps)
+	rs = types.NewRoute()
+	ok = m.Match(r, rs)
 	a.False(ok)
 
 	// AndMatcher 中的某个 matcher 返回 false 之后，不应遗留对 request 的修改。
@@ -48,8 +48,27 @@ func TestAndMatcherFunc(t *testing.T) {
 	)
 
 	r = rest.Get(a, "/v1/path").Request()
-	ps = types.NewRoute()
-	a.False(m.Match(r, ps)).Equal(r.URL.Path, "/v1/path")
+	rs = types.NewRoute()
+	a.False(m.Match(r, rs)).Equal(r.URL.Path, "/v1/path").
+		Empty(rs.Get("p1")) // route 也恢复为初始值
+
+	// AndMatcher 包含 OrMatcher
+
+	m = AndMatcher(
+		OrMatcher(
+			NewPathVersion("version", "v1"),
+			NewPathVersion("version", "v2"),
+		),
+		MatcherFunc(func(r *http.Request, route *types.Route) bool {
+			return r.URL.Path == "/resource" && route.MustString("version", "") == "/v2"
+		}),
+	)
+
+	r = rest.Get(a, "/v2/resource").Request()
+	route := types.NewRoute()
+	a.True(m.Match(r, route)).
+		Equal(r.URL.Path, "/resource").
+		Equal(route.MustString("version", ""), "/v2")
 }
 
 func TestOrMatcherFunc(t *testing.T) {
@@ -75,6 +94,33 @@ func TestOrMatcherFunc(t *testing.T) {
 	ps = types.NewRoute()
 	ok = m.Match(r, ps)
 	a.False(ok)
+
+	// OrMatcher 包含 AndMatcher
+
+	route := types.NewRoute()
+	route.Path = "/initial"
+	route.Set("existing", "value")
+	m = OrMatcher(
+		AndMatcher(
+			NewPathVersion("version", "v1"),
+			MatcherFunc(func(*http.Request, *types.Route) bool { return false }),
+		),
+		AndMatcher(
+			MatcherFunc(func(r *http.Request, route *types.Route) bool {
+				return r.URL.Path == "/v1/resource" &&
+					route.Path == "/initial" &&
+					route.MustString("existing", "") == "value" &&
+					!route.Exists("version")
+			}),
+			NewPathVersion("version", "v1"),
+		),
+	)
+	r = rest.Get(a, "/v1/resource").Request()
+	a.True(m.Match(r, route)).
+		Equal(r.URL.Path, "/resource").
+		Equal(route.Path, "/initial").
+		Equal(route.MustString("existing", ""), "value").
+		Equal(route.MustString("version", ""), "/v1")
 }
 
 func TestHost_RegisterInterceptor(t *testing.T) {
