@@ -17,10 +17,9 @@ import (
 )
 
 const (
-	url        = "https://www.iana.org/assignments/http-fields/field-names.csv"
-	pkgName    = "header"
-	filename   = "generated_headers.go"
-	fileHeader = "// 文件由工具生成，如无必要不要手动修改！\n\n"
+	url      = "https://www.iana.org/assignments/http-fields/field-names.csv"
+	pkgName  = "header"
+	filename = "generated_headers.go"
 )
 
 func main() {
@@ -34,8 +33,8 @@ func main() {
 		panic(err)
 	}
 
-	buf := &errwrap.Buffer{}
-	buf.WString(fileHeader).
+	buf := errwrap.NewBytesBuffer()
+	buf.WString(codegen.FileHeader("mux")).
 		WString("package ").WString(pkgName).WString("\n\n")
 
 	buf.WString("const(\n")
@@ -52,7 +51,7 @@ func main() {
 	}
 	buf.WString(")\n\n")
 
-	if err = codegen.Dump(filename, buf.Bytes(), fs.ModePerm); err != nil {
+	if err = codegen.Dump(filename, buf.Writer.Bytes(), fs.ModePerm); err != nil {
 		panic(err)
 	}
 }

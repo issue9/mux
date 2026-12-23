@@ -1,9 +1,13 @@
-// 文件由工具生成，如无必要不要手动修改！
+// 当前文件由 mux 生成，请勿手动编辑！
 
 package header
 
 const (
 	AIM                                 = "A-IM"                                     // [RFC 3229: Delta encoding in HTTP]
+	AAuthAccess                         = "AAuth-Access"                             // [https://openid.net/specs/aauth-protocol-1_0.html#aauth-access]
+	AAuthBudget                         = "AAuth-Budget"                             // [https://openid.net/specs/aauth-budgets-1_0.html#aauth-budget-header]
+	AAuthCapabilities                   = "AAuth-Capabilities"                       // [https://openid.net/specs/aauth-protocol-1_0.html#aauth-capabilities]
+	AAuthRequirement                    = "AAuth-Requirement"                        // [https://openid.net/specs/aauth-protocol-1_0.html#requirement-responses]
 	Accept                              = "Accept"                                   // [RFC 9110, Section 12.5.1: HTTP Semantics]
 	AcceptAdditions                     = "Accept-Additions"                         // [RFC 2324: Hyper Text Coffee Pot Control Protocol (HTCPCP/1.0)]
 	AcceptCH                            = "Accept-CH"                                // [RFC 8942, Section 3.1: HTTP Client Hints]

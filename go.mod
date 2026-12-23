@@ -4,7 +4,7 @@ go 1.27.0
 
 require (
 	github.com/issue9/assert/v6 v6.0.1
-	github.com/issue9/source v0.13.3
+	github.com/issue9/source v0.14.0
 )
 
 require (
