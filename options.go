@@ -30,9 +30,17 @@ type (
 		interceptors    *syntax.Interceptors
 		pathPrefix      string
 		recoverFunc     RecoverFunc
+		handleErrorFunc HandleErrorFunc
 	}
 
 	RecoverFunc = func(http.ResponseWriter, any)
+
+	// HandleErrorFunc 处理添加路由时产生的错误
+	//
+	// name 为路由名称；pattern 为添加时指定的路由匹配模式；
+	// methods 为生效的请求方法，若添加时未指定，则为 [AnyMethods] 中的值；
+	// err 为具体的错误。
+	HandleErrorFunc = func(name, pattern string, methods []string, err error)
 )
 
 // WithCleanPath 是否清除请求地址中重复的斜杠和点
@@ -59,7 +67,18 @@ func WithPathPrefix(prefix string) Option { return func(o *options) { o.pathPref
 //
 // NOTE: 即使不指定，[http.Server] 也会对 Handler 中的 panic 行为兜底，不会导致整个程序退出。
 // 所以指定 Recovery 更多的是自定义对结果的处理方式，而不是防止程序意外中止。
+// 此方法仅作用于请求处理期间，添加路由时的错误由 [WithHandleError] 处理。
 func WithRecovery(f RecoverFunc) Option { return func(o *options) { o.recoverFunc = f } }
+
+// WithHandleError 用于指定添加路由时出现错误的处理方法
+//
+// 如果多次指定，则最后一次启作用。
+// 未指定时默认为 panic，可通过 [CheckSyntax] 预先检测语法错误。
+//
+// 此方法仅作用于 [Router.Handle] 等添加路由期间，请求处理期间的 panic 由 [WithRecovery] 处理。
+func WithHandleError(f HandleErrorFunc) Option { return func(o *options) { o.handleErrorFunc = f } }
+
+func defaultHandleError(name, pattern string, methods []string, err error) { panic(err) }
 
 // WithStatusRecovery 仅向客户端输出 status 状态码
 func WithStatusRecovery(status int) Option {
@@ -172,6 +191,9 @@ func buildOption(o ...Option) (*options, error) {
 }
 
 func (o *options) sanitize() error {
+	if o.handleErrorFunc == nil {
+		o.handleErrorFunc = defaultHandleError
+	}
 	if o.cors == nil {
 		o.cors = &cors.CORS{}
 	}

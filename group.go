@@ -103,13 +103,15 @@ func (g *Group[T]) New(name string, matcher Matcher, o ...Option) *Router[T] {
 //
 // matcher 用于判断进入 r 的条件，如果为空，则表示不作判断。
 // 如果有多个 matcher 都符合条件，第一个符合条件的 r 获得优胜；
+//
+// NOTE: 同名路由会 panic。
 func (g *Group[T]) Add(matcher Matcher, r *Router[T]) {
 	if matcher == nil {
 		matcher = MatcherFunc(anyRouter)
 	}
 
 	// 重名检测
-	if slices.IndexFunc(g.routers, func(rr *Router[T]) bool { return rr.Name() == r.Name() }) >= 0 {
+	if slices.ContainsFunc(g.routers, func(rr *Router[T]) bool { return rr.Name() == r.Name() }) {
 		panic(fmt.Sprintf("已经存在名为 %s 的路由", r.Name()))
 	}
 

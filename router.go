@@ -28,9 +28,10 @@ type (
 		call CallFunc[T]
 		ms   []types.Middleware[T]
 
-		urlDomain   string
-		recoverFunc RecoverFunc
-		matcher     Matcher
+		urlDomain       string
+		recoverFunc     RecoverFunc
+		handleErrorFunc HandleErrorFunc
+		matcher         Matcher
 
 		cors            *cors.CORS
 		caseInsensitive bool
@@ -84,8 +85,9 @@ func NewRouter[T any](
 		tree: tree.New(name, opt.lock, opt.interceptors, notFound, traceBuilder, methodNotAllowedBuilder, optionsBuilder),
 		call: call,
 
-		urlDomain:   opt.pathPrefix,
-		recoverFunc: opt.recoverFunc,
+		urlDomain:       opt.pathPrefix,
+		recoverFunc:     opt.recoverFunc,
+		handleErrorFunc: opt.handleErrorFunc,
 
 		cors:            opt.cors,
 		caseInsensitive: opt.caseInsensitive,
@@ -130,12 +132,16 @@ func (r *Router[T]) Use(m ...types.Middleware[T]) {
 // Handle 添加一条路由数据
 //
 // pattern 为路由匹配模式，可以是正则匹配也可以是字符串匹配，
-// 若语法不正确，则直接 panic，可以通过 [CheckSyntax] 检测语法的有效性，其它接口也相同；
+// 若语法不正确，则默认 panic，可通过 [WithHandleError] 修改处理方式，
+// 也可以通过 [CheckSyntax] 检测语法的有效性，其它接口也相同；
 // m 为应用于当前路由项的中间件；
 // methods 该路由项对应的请求方法，如果未指定值，则采用 [AnyMethods] 返回的方法；
 func (r *Router[T]) Handle(pattern string, h T, m []types.Middleware[T], methods ...string) *Router[T] {
 	if err := r.tree.Add(pattern, h, slices.Concat(m, r.ms), methods...); err != nil {
-		panic(err)
+		if len(methods) == 0 {
+			methods = slices.Clone(tree.AnyMethods) // 只需要保证 AnyMethods 不被修改，如果是参数 methods 本身则不用管。
+		}
+		r.handleErrorFunc(r.Name(), pattern, methods, err)
 	}
 	return r
 }
