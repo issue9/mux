@@ -181,6 +181,9 @@ CORS 不再是以中间件的形式提供，而是通过 `NewRouter` 直接传�
 
 OPTIONS 请求方法由系统自动生成。
 
+`Router`、`Prefix` 和 `Resource` 支持使用 `Query` 注册 HTTP QUERY 请求，例如 `r.Query("/search", h)`。
+`Any` 也包含 QUERY。只有支持 QUERY 的路由才会在跨域预检响应的 `Access-Control-Allow-Methods` 中列出该方法。
+
 ```go
 import "github.com/issue9/mux/v10"
 
