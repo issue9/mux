@@ -14,6 +14,9 @@ import (
 	"github.com/issue9/mux/v10/types"
 )
 
+// MethodQuery 表示 HTTP QUERY 请求方法。
+const MethodQuery = "QUERY"
+
 var (
 	// Methods 支持的请求方法
 	Methods = []string{
@@ -23,6 +26,7 @@ var (
 		http.MethodPut,
 		http.MethodPatch,
 		http.MethodConnect,
+		MethodQuery,
 		http.MethodTrace, // OPTIONS/HEAD/TRACE 必须在最后，AnyMethods 从此处分割。
 		http.MethodHead,
 		http.MethodOptions,

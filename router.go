@@ -169,6 +169,11 @@ func (r *Router[T]) Patch(pattern string, h T, m ...types.Middleware[T]) *Router
 	return r.Handle(pattern, h, m, http.MethodPatch)
 }
 
+// Query 添加一条处理 QUERY 请求的路由。
+func (r *Router[T]) Query(pattern string, h T, m ...types.Middleware[T]) *Router[T] {
+	return r.Handle(pattern, h, m, tree.MethodQuery)
+}
+
 // Any 添加一条包含 [AnyMethods] 中请求方法的路由
 func (r *Router[T]) Any(pattern string, h T, m ...types.Middleware[T]) *Router[T] {
 	return r.Handle(pattern, h, m)
@@ -270,6 +275,11 @@ func (p *Prefix[T]) Patch(pattern string, h T, m ...types.Middleware[T]) *Prefix
 	return p.Handle(pattern, h, m, http.MethodPatch)
 }
 
+// Query 在当前前缀下添加一条处理 QUERY 请求的路由。
+func (p *Prefix[T]) Query(pattern string, h T, m ...types.Middleware[T]) *Prefix[T] {
+	return p.Handle(pattern, h, m, tree.MethodQuery)
+}
+
 func (p *Prefix[T]) Any(pattern string, h T, m ...types.Middleware[T]) *Prefix[T] {
 	return p.Handle(pattern, h, m)
 }
@@ -338,6 +348,11 @@ func (r *Resource[T]) Put(h T, m ...types.Middleware[T]) *Resource[T] {
 
 func (r *Resource[T]) Patch(h T, m ...types.Middleware[T]) *Resource[T] {
 	return r.Handle(h, m, http.MethodPatch)
+}
+
+// Query 为当前资源添加 QUERY 请求的处理函数。
+func (r *Resource[T]) Query(h T, m ...types.Middleware[T]) *Resource[T] {
+	return r.Handle(h, m, tree.MethodQuery)
 }
 
 func (r *Resource[T]) Any(h T, m ...types.Middleware[T]) *Resource[T] { return r.Handle(h, m) }

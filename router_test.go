@@ -552,3 +552,26 @@ func TestPrefix_URL(t *testing.T) {
 	url, err = r.URL(true, "/api/{id:digit}", map[string]string{"id": "abc"})
 	a.Error(err).Equal(url, "")
 }
+
+func TestQueryMethod(t *testing.T) {
+	a := assert.New(t, false)
+	r := newRouter(a, "def", WithAllowedCORS(60))
+	h := rest.BuildHandler(a, 200, "result", nil)
+	r.Handle("/query", h, nil, "QUERY")
+	r.Query("/direct", h)
+	r.Prefix("/api").Query("/search", h)
+	r.Resource("/resource").Query(h)
+	r.Any("/any", h)
+	r.Get("/other", h)
+
+	for _, path := range []string{"/query", "/direct", "/api/search", "/resource", "/any"} {
+		rest.NewRequest(a, "QUERY", path).Handler(r).Do().Status(200).StringBody("result")
+	}
+	rest.NewRequest(a, "QUERY", "/other").Handler(r).Do().Status(405)
+	rest.NewRequest(a, http.MethodOptions, "/query").
+		Header(header.Origin, "https://example.com").
+		Header(header.AccessControlRequestMethod, "QUERY").
+		Handler(r).Do().Status(200).
+		Header(header.Allow, "OPTIONS, QUERY").
+		Header(header.AccessControlAllowMethods, "OPTIONS, QUERY")
+}
